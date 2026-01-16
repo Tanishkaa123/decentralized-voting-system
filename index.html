@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decentralized Voting System | Blockchain Democracy</title>
+    <meta name="description" content="Transparent and secure blockchain-based voting system on Sepolia testnet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Background Effects -->
+    <div class="background-gradient"></div>
+    <div class="grid-overlay"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                        <rect width="40" height="40" rx="8" fill="url(#logo-gradient)" />
+                        <path d="M20 10L28 16V24L20 30L12 24V16L20 10Z" stroke="white" stroke-width="2"
+                            stroke-linejoin="round" />
+                        <circle cx="20" cy="20" r="3" fill="white" />
+                        <defs>
+                            <linearGradient id="logo-gradient" x1="0" y1="0" x2="40" y2="40">
+                                <stop offset="0%" stop-color="#667eea" />
+                                <stop offset="100%" stop-color="#764ba2" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <span class="logo-text">VoteChain</span>
+                </div>
+
+                <div class="header-actions">
+                    <div id="networkStatus" class="network-status">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Not Connected</span>
+                    </div>
+                    <button id="connectWallet" class="btn btn-primary">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M17.5 6.66667H2.5V15H17.5V6.66667Z" stroke="currentColor" stroke-width="1.5"
+                                stroke-linejoin="round" />
+                            <path
+                                d="M13.3333 11.6667C13.3333 12.5833 12.5833 13.3333 11.6667 13.3333C10.75 13.3333 10 12.5833 10 11.6667C10 10.75 10.75 10 11.6667 10C12.5833 10 13.3333 10.75 13.3333 11.6667Z"
+                                stroke="currentColor" stroke-width="1.5" />
+                            <path
+                                d="M2.5 6.66667V5.83333C2.5 4.91667 3.25 4.16667 4.16667 4.16667H15.8333C16.75 4.16667 17.5 4.91667 17.5 5.83333V6.66667"
+                                stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                        </svg>
+                        Connect Wallet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+
+            <!-- Welcome Section -->
+            <section id="welcomeSection" class="welcome-section">
+                <div class="welcome-content">
+                    <h1 class="main-title">
+                        Decentralized Voting
+                        <span class="gradient-text">On The Blockchain</span>
+                    </h1>
+                    <p class="main-description">
+                        Experience transparent, secure, and tamper-proof voting powered by Ethereum blockchain
+                        technology.
+                        Every vote is recorded permanently, ensuring complete transparency and preventing double-voting.
+                    </p>
+                    <div class="features-grid">
+                        <div class="feature-card">
+                            <div class="feature-icon">🔒</div>
+                            <h3>Secure</h3>
+                            <p>Blockchain-backed security ensures vote integrity</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">👁️</div>
+                            <h3>Transparent</h3>
+                            <p>All votes are publicly verifiable on-chain</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">⚡</div>
+                            <h3>Instant</h3>
+                            <p>Real-time vote counting and results</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">🚫</div>
+                            <h3>No Double-Voting</h3>
+                            <p>Smart contract prevents duplicate votes</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Voting Dashboard -->
+            <section id="votingDashboard" class="voting-dashboard">
+
+                <!-- Election Info -->
+                <div class="election-header">
+                    <div class="election-info">
+                        <h2 id="electionName" class="election-title">Loading...</h2>
+                        <p id="electionDescription" class="election-description">Loading...</p>
+                    </div>
+
+                    <div class="voting-stats">
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalVotes">0</div>
+                            <div class="stat-label">Total Votes</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="candidateCount">0</div>
+                            <div class="stat-label">Candidates</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="votingStatus">Loading...</div>
+                            <div class="stat-label">Status</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timer -->
+                <div id="votingTimer" class="voting-timer">
+                    <div class="timer-content">
+                        <span class="timer-label">Time Remaining:</span>
+                        <div class="timer-display">
+                            <div class="timer-unit">
+                                <span id="hoursLeft" class="timer-number">00</span>
+                                <span class="timer-text">Hours</span>
+                            </div>
+                            <span class="timer-separator">:</span>
+                            <div class="timer-unit">
+                                <span id="minutesLeft" class="timer-number">00</span>
+                                <span class="timer-text">Minutes</span>
+                            </div>
+                            <span class="timer-separator">:</span>
+                            <div class="timer-unit">
+                                <span id="secondsLeft" class="timer-number">00</span>
+                                <span class="timer-text">Seconds</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Voting Status -->
+                <div id="userVoteStatus" class="user-vote-status" style="display: none;">
+                    <div class="vote-status-content">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
+                            <path d="M8 12L11 15L16 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" />
+                        </svg>
+                        <span id="voteStatusText">You have already voted</span>
+                    </div>
+                </div>
+
+                <!-- Candidates Grid -->
+                <div class="candidates-section">
+                    <h3 class="section-subtitle">Candidates</h3>
+                    <div id="candidatesList" class="candidates-grid">
+                        <!-- Candidates will be loaded here -->
+                    </div>
+                </div>
+
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Processing transaction...</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.8.0/dist/web3.min.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
