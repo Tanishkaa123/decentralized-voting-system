@@ -2,10 +2,9 @@
 let web3;
 let contract;
 let userAccount;
-let timerInterval;
 
 // REPLACE THIS WITH YOUR DEPLOYED CONTRACT ADDRESS
-const CONTRACT_ADDRESS = "0x5BF327667c6267927dDB2CA44B8697544d40d43E";
+const CONTRACT_ADDRESS = "0x6A031973dE31D9461DA0934D1AaDb8794Abea263";
 
 // Contract ABI - Updated for SimpleVotingSystem
 const contractABI = [
@@ -14,8 +13,7 @@ const contractABI = [
             { "internalType": "string", "name": "_electionName", "type": "string" },
             { "internalType": "string", "name": "_electionDescription", "type": "string" },
             { "internalType": "string[]", "name": "_candidateNames", "type": "string[]" },
-            { "internalType": "string[]", "name": "_candidateDescriptions", "type": "string[]" },
-            { "internalType": "uint256", "name": "_votingDurationInMinutes", "type": "uint256" }
+            { "internalType": "string[]", "name": "_candidateDescriptions", "type": "string[]" }
         ],
         "stateMutability": "nonpayable",
         "type": "constructor"
@@ -101,11 +99,7 @@ const contractABI = [
         "inputs": [],
         "name": "getVotingStatus",
         "outputs": [
-            { "internalType": "bool", "name": "isActive", "type": "bool" },
-            { "internalType": "uint256", "name": "startTime", "type": "uint256" },
-            { "internalType": "uint256", "name": "endTime", "type": "uint256" },
-            { "internalType": "uint256", "name": "currentTime", "type": "uint256" },
-            { "internalType": "uint256", "name": "timeRemaining", "type": "uint256" }
+            { "internalType": "bool", "name": "isActive", "type": "bool" }
         ],
         "stateMutability": "view",
         "type": "function"
@@ -126,6 +120,20 @@ const contractABI = [
         "name": "hasVoted",
         "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
         "stateMutability": "view",
+        "type": "function"
+    },
+    {
+        "inputs": [],
+        "name": "owner",
+        "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+        "stateMutability": "view",
+        "type": "function"
+    },
+    {
+        "inputs": [],
+        "name": "toggleVoting",
+        "outputs": [],
+        "stateMutability": "nonpayable",
         "type": "function"
     },
     {
@@ -155,20 +163,6 @@ const contractABI = [
         "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
         "stateMutability": "view",
         "type": "function"
-    },
-    {
-        "inputs": [],
-        "name": "votingEndTime",
-        "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
-        "stateMutability": "view",
-        "type": "function"
-    },
-    {
-        "inputs": [],
-        "name": "votingStartTime",
-        "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
-        "stateMutability": "view",
-        "type": "function"
     }
 ];
 
@@ -188,6 +182,12 @@ window.addEventListener('load', async () => {
 // Setup Event Listeners
 function setupEventListeners() {
     document.getElementById('connectWallet').addEventListener('click', connectWallet);
+
+    // Admin toggle button (will be dynamically handled but good to have safety check or delegation if static)
+    const toggleBtn = document.getElementById('toggleVotingBtn');
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', toggleVoting);
+    }
 }
 
 // Connect Wallet
@@ -301,6 +301,9 @@ async function loadElectionData() {
         // Check if user has voted
         await checkUserVoteStatus();
 
+        // Check admin status
+        await checkAdmin();
+
     } catch (error) {
         console.error('Error loading election data:', error);
         showToast('Error loading election data. Check contract address.', 'error');
@@ -310,67 +313,29 @@ async function loadElectionData() {
 // Load Voting Status
 async function loadVotingStatus() {
     try {
-        const status = await contract.methods.getVotingStatus().call();
-        const isActive = status.isActive;
-        const timeRemaining = parseInt(status.timeRemaining);
+        const isActive = await contract.methods.getVotingStatus().call();
 
         // Update status display
         const statusElement = document.getElementById('votingStatus');
 
-        // Also check if winner should be shown (if expired)
-        if (!isActive && timeRemaining === 0) {
-            statusElement.textContent = 'Ended';
-            statusElement.style.color = '#fa709a'; // danger color
-            document.getElementById('votingTimer').style.display = 'none';
-            if (timerInterval) clearInterval(timerInterval);
-
-            // Show winner automatically if ended
-            await showWinner();
-            return;
-        }
-
         if (isActive) {
             statusElement.textContent = 'Active';
             statusElement.style.color = '#00f2fe';
-
-            // Show and update timer
-            document.getElementById('votingTimer').style.display = 'block';
-            startTimer(timeRemaining);
         } else {
-            // Should not really happen with the new logic unless future date
-            statusElement.textContent = 'Not Started';
-            statusElement.style.color = '#718096';
+            statusElement.textContent = 'Closed';
+            statusElement.style.color = '#fa709a'; // danger color
+        }
+
+        // Show/Hide admin toggle button text based on status
+        const toggleBtn = document.getElementById('toggleVotingBtn');
+        if (toggleBtn) {
+            toggleBtn.textContent = isActive ? 'Stop Voting' : 'Start Voting';
+            toggleBtn.className = isActive ? 'btn btn-danger' : 'btn btn-primary';
         }
 
     } catch (error) {
         console.error('Error loading voting status:', error);
     }
-}
-
-// Start Timer
-function startTimer(seconds) {
-    if (timerInterval) clearInterval(timerInterval);
-
-    const updateTimer = () => {
-        if (seconds <= 0) {
-            clearInterval(timerInterval);
-            loadVotingStatus(); // Reload to show Ended state
-            return;
-        }
-
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        const secs = seconds % 60;
-
-        document.getElementById('hoursLeft').textContent = String(hours).padStart(2, '0');
-        document.getElementById('minutesLeft').textContent = String(minutes).padStart(2, '0');
-        document.getElementById('secondsLeft').textContent = String(secs).padStart(2, '0');
-
-        seconds--;
-    };
-
-    updateTimer();
-    timerInterval = setInterval(updateTimer, 1000);
 }
 
 // Load Candidates
@@ -431,6 +396,38 @@ async function loadCandidates() {
     } catch (error) {
         console.error('Error loading candidates:', error);
         showToast('Error loading candidates', 'error');
+    }
+}
+
+// Check Admin Status
+async function checkAdmin() {
+    try {
+        const owner = await contract.methods.owner().call();
+        if (userAccount.toLowerCase() === owner.toLowerCase()) {
+            document.getElementById('adminControls').style.display = 'block';
+        } else {
+            document.getElementById('adminControls').style.display = 'none';
+        }
+    } catch (error) {
+        console.error("Error checking admin:", error);
+    }
+}
+
+// Toggle Voting Status
+async function toggleVoting() {
+    try {
+        showLoading(true);
+        await contract.methods.toggleVoting().send({ from: userAccount });
+        showLoading(false);
+        showToast('Voting status updated!', 'success');
+
+        // Reload info
+        await loadVotingStatus();
+
+    } catch (error) {
+        showLoading(false);
+        console.error("Error toggling voting:", error);
+        showToast('Failed to update voting status', 'error');
     }
 }
 

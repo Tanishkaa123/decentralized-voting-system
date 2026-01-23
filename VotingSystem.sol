@@ -22,9 +22,8 @@ contract SimpleVotingSystem {
     uint256 public candidateCount;
     uint256 public totalVotes;
     
+    address public owner;
     bool public votingActive;
-    uint256 public votingStartTime;
-    uint256 public votingEndTime;
     
     // Mappings
     mapping(uint256 => Candidate) public candidates;
@@ -40,18 +39,15 @@ contract SimpleVotingSystem {
      * @param _electionDescription Description of the election
      * @param _candidateNames Array of candidate names
      * @param _candidateDescriptions Array of candidate descriptions
-     * @param _votingDurationInMinutes Duration of voting period in minutes
      */
     constructor(
         string memory _electionName,
         string memory _electionDescription,
         string[] memory _candidateNames,
-        string[] memory _candidateDescriptions,
-        uint256 _votingDurationInMinutes
+        string[] memory _candidateDescriptions
     ) {
         require(_candidateNames.length > 0, "Must have at least one candidate");
         require(_candidateNames.length == _candidateDescriptions.length, "Names and descriptions length mismatch");
-        require(_votingDurationInMinutes > 0, "Voting duration must be greater than 0");
         
         electionName = _electionName;
         electionDescription = _electionDescription;
@@ -67,10 +63,21 @@ contract SimpleVotingSystem {
             });
         }
         
-        // Start voting immediately
+        // Start voting immediately (no end time)
         votingActive = true;
-        votingStartTime = block.timestamp;
-        votingEndTime = block.timestamp + (_votingDurationInMinutes * 1 minutes);
+        owner = msg.sender; // Set deployer as owner
+    }
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Only owner can call this function");
+        _;
+    }
+
+    /**
+     * @dev Toggle voting status (Owner only)
+     */
+    function toggleVoting() external onlyOwner {
+        votingActive = !votingActive;
     }
     
     /**
@@ -79,8 +86,6 @@ contract SimpleVotingSystem {
      */
     function vote(uint256 _candidateId) public {
         require(votingActive, "Voting is not active");
-        require(block.timestamp >= votingStartTime, "Voting has not started yet");
-        require(block.timestamp <= votingEndTime, "Voting has ended");
         require(!hasVoted[msg.sender], "You have already voted");
         require(_candidateId > 0 && _candidateId <= candidateCount, "Invalid candidate ID");
         
@@ -136,26 +141,12 @@ contract SimpleVotingSystem {
     }
     
     /**
-     * @dev Get voting status and timing information
+     * @dev Get voting status
      */
     function getVotingStatus() public view returns (
-        bool isActive,
-        uint256 startTime,
-        uint256 endTime,
-        uint256 currentTime,
-        uint256 timeRemaining
+        bool isActive
     ) {
-        currentTime = block.timestamp;
-        
-        if (votingActive && currentTime <= votingEndTime) {
-            timeRemaining = votingEndTime - currentTime;
-            isActive = true;
-        } else {
-            timeRemaining = 0;
-            isActive = false;
-        }
-        
-        return (isActive, votingStartTime, votingEndTime, currentTime, timeRemaining);
+        return votingActive;
     }
     
     /**
